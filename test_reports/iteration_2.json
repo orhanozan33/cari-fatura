@@ -1,0 +1,26 @@
+{
+  "summary": "Frontend-only E2E Playwright testing (390x844 mobile + 1920x1080 desktop panel) of the full InvoiceBank v2 prototype. Covered: onboarding skip + auth-demo, home stats + notifications bell, home-shortcut-all → more-sheet with all 14 feature rows (payments/recurring/products/bulk/ocr/reports/accountant/notifications/reminders/whatsapp/tax/team/plan/desktop); Products catalog (list, add, validation, 6 after add); Bulk add paste (2-line) + sample Kafe catalog add; OCR sample → 6 editable rows → add to catalog; Sales: carili sale with Ayşe c1+p1 → S-0005/INV-0005, stock decrement, sale-detail-sheet, cancel sale → S-0006 reversal + 'Ters kayıt' + 'İptal edildi', sales-filter-cancelled; Invoices filters (carili=3, carisiz=2), invoice-pdf-button downloaded INV-0004.pdf (no error toast), invoice-email-button, invoice-whatsapp-button opens wa.me (https://api.whatsapp.com/send/?phone=14165550134&text=…), invoice-mark-unpaid reverts paid INV-0003 to Beklemede; Collect flows end-to-end for Card (4242…+12/30+123), NFC tap, Payment link (URL+paid), Cash — all reach collect-done-step; Customer detail ledger + statement PDF (CA$ … downloaded) + whatsapp/reminder/collect buttons; Payments sheet lists rows; Recurring add weekly (TEST_Haftalik, c1, 25 CA$) + run r1 (toast 'Tekrarlayan fatura oluşturuldu'); Tax HST %13 Ontario suggestion applied → new sale shows 'HST %13 CA$3,25' and total CA$28,24; Reports total/count + CSV (satis-raporu-30-gun.csv); Accountant count 4 / CA$239,92 + PDF (donem-raporu-2026-12-01_2026-12-08.pdf) + CSV; Notifications read-all; Reminders lowStock=20 + check button; WhatsApp templates save; Plan quota 4/20 + plan-select-pro; Desktop panel 1920x1080 with all 5 sidebar nav + back button; i18n Cihaz dili + 6 langs (tr,en,fr,de,it,es), English nav labels: Home/Sales/Invoices/Customers/Settings; Roles: team-acting-member → add customer blocked with 'Bu işlem için Yönetici yetkisi gerekir.' (customer count stays 3) and new-sale still works + save toast; team-acting-manager → tax-save blocked with 'Sahip yetkisi gerekir'; Settings asset stamp/signature inputs present; /manifest.json returns 200 application/json. No console or page errors in any run.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Sheets (all)", "issues": ["Sonner toasts render at top-center and visually cover the sheet header / sheet-back-button for ~3s. Still carried over from iteration 1. Low priority but affects usability of back navigation right after an action."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "store.js login() still sets unlocked=false while setPin does not unlock → previous HIGH PIN-after-set bug flagged in iteration_1 was not re-verified in this run; main agent should confirm the fix if applied.",
+    "InvoiceDetail markInvoiceUnpaid guard uses 'manager' role, matches review spec (member cannot revert). Confirmed working.",
+    "Sheet component shares z-40 and no backdrop isolation between stacked sheets; parent sheets remain in DOM and parent sheet-back-button is also in DOM. Automated tests must select `.last()` back button; this is fine for users but worth a comment.",
+    "guard('manager', fn) inside save handlers leaves the sheet open after permission failure (no onClose). Expected, but UX could auto-close the form on denial."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (no backend)", "frontend": "~100% (every feature in the review brief exercised successfully; no console errors)"},
+  "test_credentials": "/app/memory/test_credentials.md has only the demo account. Used demo@ornekticaret.com / demo1234 via auth-demo-button.",
+  "seed_data_creation": "Only in-browser localStorage (invoicebank_v2). Each phase called localStorage.clear() + fresh demo login, so nothing persists across runs or users.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Each Playwright run starts fresh (reset via localStorage.clear()). Seed data: sales s1..s4, invoices i1..i4 (INV-0004 pending CA$99,98 Ayşe c1, INV-0003 paid CA$39,98 Mehmet c2), customers c1 Ayşe (email+phone), c2 Mehmet (phone only), c3 Kuzey Market. Sheets are stacked (z-40) and previous sheets stay mounted, so use `page.locator('[data-testid=\"sheet-back-button\"]').last()` or reset by goto() to close. Testid naming: AddCustomer uses `add-customer-name-input` / `add-customer-save-button`, NOT `customer-*`. Customer selector in NewSale is a single `<select data-testid=\"new-sale-customer\">` → use select_option('new-sale-customer', 'c1'). Toasts at top-center sometimes cover the back button during 3s window; use .click(force=True) or reload. Previous iteration_1 PIN bug (setPin → PinLock) was NOT retested in this run."
+}

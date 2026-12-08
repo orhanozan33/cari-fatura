@@ -28,6 +28,7 @@ import Notifications, { Reminders } from "./Notifications";
 import WhatsApp from "./WhatsApp";
 import Plan from "./Plan";
 import Team from "./Team";
+import BusinessInfo from "./BusinessInfo";
 import { DesktopSheet } from "./Desktop";
 
 const TABS = [
@@ -42,7 +43,7 @@ const SHEETS = {
   newSale: NewSale, sale: SaleDetail, invoice: InvoiceDetail, customer: CustomerDetail, addCustomer: AddCustomer, pin: PinSetup,
   more: More, products: Products, product: ProductForm, bulk: BulkAdd, ocr: Ocr, collect: Collect, payments: Payments,
   recurring: Recurring, reports: Reports, accountant: Accountant, tax: Tax, notifications: Notifications, reminders: Reminders,
-  whatsapp: WhatsApp, plan: Plan, team: Team, desktop: DesktopSheet,
+  whatsapp: WhatsApp, plan: Plan, team: Team, business: BusinessInfo, desktop: DesktopSheet,
 };
 
 const BottomNav = ({ tab, onTab }) => {

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-const KEY = "invoicebank_v2";
+const KEY = "invoicebank_v3";
 export const DEMO_EMAIL = "demo@ornekticaret.com";
 
 export const CURRENCIES = [
@@ -22,8 +22,8 @@ export const LANGUAGES = [
 ];
 
 export const resolveLang = (code) => {
-  const c = code === "auto" ? (navigator.language || "tr").slice(0, 2) : code;
-  return LANGUAGES.some((l) => l.code === c) ? c : "en";
+  const c = !code || code === "auto" ? (navigator.language || "tr").slice(0, 2).toLowerCase() : code;
+  return LANGUAGES.some((l) => l.code === c) ? c : "tr";
 };
 
 export const COUNTRIES = [
@@ -175,8 +175,15 @@ const emptyBiz = () => ({
     reminders: { stock: true, lowStock: 5, payment: true, paymentDays: 7 },
     templates: { ...TEMPLATES },
     accountantEmail: "",
+    business: { phone: "", address: "", email: "", taxNo: "" },
   },
 });
+
+const demoBiz = () => {
+  const d = { ...emptyBiz(), ...seedBusiness("CAD"), setup: { language: resolveLang("auto"), country: "CA", region: "Ontario", currency: "CAD" } };
+  d.settings.business = { phone: "+1 416 555 0100", address: "250 Queen St W, Toronto, ON M5V 1Z7", email: "info@ornekticaret.example.com", taxNo: "123456789 RT0001" };
+  return d;
+};
 
 const initial = () => ({
   onboarded: false,
@@ -184,7 +191,7 @@ const initial = () => ({
   desktop: false,
   users: { [DEMO_EMAIL]: { name: "Elif Kaya", business: "Örnek Ticaret", password: "demo1234" } },
   data: {
-    [DEMO_EMAIL]: { ...emptyBiz(), ...seedBusiness("CAD"), setup: { language: "tr", country: "CA", region: "Ontario", currency: "CAD" } },
+    [DEMO_EMAIL]: demoBiz(),
   },
 });
 
@@ -339,6 +346,12 @@ export function AppProvider({ children }) {
     setPin: (pin) => updateBiz((d) => { d.settings.pin = pin; }),
     setAsset: (key, value) => updateBiz((d) => { d.settings[key] = value; }),
     updateSettings: (fn) => updateBiz((d) => fn(d.settings)),
+    saveBusiness: ({ name, ...info }) =>
+      setState((st) => {
+        const d = structuredClone(st.data[st.session]);
+        d.settings.business = info;
+        return { ...st, users: { ...st.users, [st.session]: { ...st.users[st.session], business: name } }, data: { ...st.data, [st.session]: d } };
+      }),
     setPlan: (plan) => updateBiz((d) => { d.plan = plan; }),
     setActingRole: (r) => updateBiz((d) => { d.actingRole = r; }),
     addMember: (m) => updateBiz((d) => { d.team.push({ id: `t${uid()}`, ...m }); }),

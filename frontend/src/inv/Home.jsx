@@ -20,7 +20,6 @@ const Stat = ({ icon: Icon, label, value, meta, badge, testId, wide }) => (
 );
 
 const SHORTCUTS = [
-  { id: "collect", icon: CreditCard, sheet: "collect" },
   { id: "products", icon: Package, sheet: "products" },
   { id: "reports", icon: BarChart3, sheet: "reports" },
   { id: "all", icon: LayoutGrid, sheet: "more" },
@@ -62,6 +61,9 @@ export default function Home({ onNewSale, openSheet }) {
       <Button className="mt-6 h-14 w-full text-base" onClick={onNewSale} data-testid="home-new-sale-button">
         <Plus className="h-5 w-5" /> {t("newSale")}
       </Button>
+      <Button variant="outline" className="mt-3 h-[52px] w-full" onClick={() => openSheet({ type: "collect" })} data-testid="home-collect-button">
+        <CreditCard className="h-5 w-5" /> {t("collect")}
+      </Button>
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         <Stat icon={TrendingUp} label={t("today")} value={fmt(s.todayTotal, cur)} meta={`${s.todayCount} satış`} testId="home-stat-today" wide />
@@ -76,7 +78,7 @@ export default function Home({ onNewSale, openSheet }) {
         />
       </div>
 
-      <div className="mt-6 grid grid-cols-4 gap-2" data-testid="home-shortcuts">
+      <div className="mt-6 grid grid-cols-3 gap-2" data-testid="home-shortcuts">
         {SHORTCUTS.map((x) => (
           <button key={x.id} onClick={() => openSheet({ type: x.sheet })} data-testid={`home-shortcut-${x.id}`} className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1 text-[#1f3a5f] transition-colors hover:border-slate-300 hover:bg-slate-50">
             <x.icon className="h-5 w-5" />

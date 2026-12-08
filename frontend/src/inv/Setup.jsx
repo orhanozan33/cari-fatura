@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useApp, LANGUAGES, COUNTRIES, CURRENCIES } from "./store";
+import { useApp, resolveLang, LANGUAGES, COUNTRIES, CURRENCIES } from "./store";
 import { Button, Field, Select } from "./ui";
 
 export default function Setup() {
   const { user, saveSetup } = useApp();
-  const [s, setS] = useState({ language: "tr", country: "CA", region: "Ontario", currency: "CAD" });
+  const [s, setS] = useState({ language: resolveLang("auto"), country: "CA", region: "Ontario", currency: "CAD" });
   const country = COUNTRIES.find((c) => c.code === s.country);
 
   const changeCountry = (code) => {
@@ -20,7 +20,7 @@ export default function Setup() {
         <p className="mt-2 text-[15px] leading-relaxed text-slate-600">Bu bilgiler bir kez sorulur. Tüm satış ve faturalarınızda seçtiğiniz para birimi kullanılır.</p>
         <div className="mt-7 space-y-4">
           <Field label="Dil" id="setup-language">
-            <Select id="setup-language" value={s.language} onChange={(v) => setS({ ...s, language: v })} options={[{ value: "auto", label: "Cihaz dili" }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.name }))]} />
+            <Select id="setup-language" value={s.language} onChange={(v) => setS({ ...s, language: v })} options={LANGUAGES.map((l) => ({ value: l.code, label: l.name }))} />
           </Field>
           <Field label="Ülke" id="setup-country">
             <Select id="setup-country" value={s.country} onChange={changeCountry} options={COUNTRIES.map((c) => ({ value: c.code, label: c.name }))} />

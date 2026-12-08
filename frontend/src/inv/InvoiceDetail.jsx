@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FileDown, Mail, MessageCircle, Stamp } from "lucide-react";
+import { FileDown, Hash, Mail, MapPin, MessageCircle, Phone, Stamp } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, fmt, fmtDate, COUNTRIES, METHODS } from "./store";
 import { downloadPdf, fill, openWhatsApp } from "./pdf";
@@ -22,6 +22,8 @@ export default function InvoiceDetail({ id, onClose, openSheet }) {
   const cust = biz.customers.find((c) => c.id === inv.customerId);
   const country = COUNTRIES.find((c) => c.code === biz.setup.country);
   const { logo, stamp, signature } = biz.settings;
+  const b = biz.settings.business;
+  const info = [[Phone, "", b.phone, "phone"], [MapPin, "", b.address, "address"], [Mail, "", b.email, "email"], [Hash, "Vergi no", b.taxNo, "taxno"]].filter((x) => x[2]);
   const hasMarks = !!(stamp || signature);
   const showMarks = hasMarks && !inv.hideMarks;
 
@@ -64,25 +66,37 @@ export default function InvoiceDetail({ id, onClose, openSheet }) {
     <Sheet title={inv.no} onClose={onClose} footer={footer} testId="invoice-detail-sheet">
       <div className="px-5 py-5">
         <div ref={ref} className="rounded-2xl bg-white" data-testid="invoice-document">
-          <Card className="p-5">
-            <div className="flex items-start justify-between gap-3">
+          <Card className="overflow-hidden">
+            <div className="bg-[#1f3a5f] p-5 text-white" data-testid="invoice-header">
               <div className="flex items-center gap-3">
-                {logo && <img src={logo} alt="Logo" className="h-11 w-11 rounded-lg object-contain" />}
-                <div>
-                  <p className="text-[15px] font-bold text-slate-900">{user.business}</p>
-                  <p className="text-xs text-slate-500">
-                    {biz.setup.region}, {country?.name}
-                  </p>
+                {logo && <img src={logo} alt="Logo" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain p-1" data-testid="invoice-header-logo" />}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[19px] font-bold leading-tight" data-testid="invoice-header-name">{user.business}</p>
+                  <p className="text-xs text-white/70">{biz.setup.region}, {country?.name}</p>
                 </div>
+                <p className="shrink-0 text-[13px] font-bold tracking-[0.18em] text-white/80">FATURA</p>
               </div>
-              <div className="flex flex-col items-end gap-1">
+              <div className="mt-4 space-y-1.5 border-t border-white/20 pt-3 text-[12.5px] text-white/90">
+                {info.map(([Icon, label, value, key]) => (
+                  <p key={key} className="flex items-start gap-2" data-testid={`invoice-header-${key}`}>
+                    <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/70" />
+                    <span className="min-w-0 break-words">{label && <span className="text-white/70">{label}: </span>}{value}</span>
+                  </p>
+                ))}
+                {!info.length && <p className="text-white/70" data-testid="invoice-header-empty">Telefon, adres, e-posta ve vergi numarasını Ayarlar › İşletme bilgileri'nden ekleyin.</p>}
+              </div>
+            </div>
+            <div className="p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[17px] font-bold text-slate-900">{inv.no}</p>
+              <div className="flex gap-1">
+                <Badge tone={inv.carili ? "primary" : "neutral"} data-testid="invoice-detail-type">{inv.carili ? "Carili" : "Carisiz"}</Badge>
                 <Badge tone={STATUS[inv.status].tone} data-testid="invoice-detail-status">
                   {STATUS[inv.status].label}
                 </Badge>
-                <Badge tone={inv.carili ? "primary" : "neutral"} data-testid="invoice-detail-type">{inv.carili ? "Carili" : "Carisiz"}</Badge>
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-[13px]">
+            <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-[13px]">
               <div>
                 <p className="text-slate-500">Fatura no</p>
                 <p className="font-semibold text-slate-900">{inv.no}</p>
@@ -130,6 +144,7 @@ export default function InvoiceDetail({ id, onClose, openSheet }) {
                 {signature && <Mark src={signature} label="İmza" />}
               </div>
             )}
+            </div>
           </Card>
         </div>
       </div>

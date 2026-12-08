@@ -1,49 +1,81 @@
 import { useState } from "react";
-import { Banknote, CheckCircle2, Copy, CreditCard, Link2, MessageCircle, Nfc } from "lucide-react";
+import { Banknote, CheckCircle2, Copy, CreditCard, Delete, Link2, MessageCircle, Nfc } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, fmt, num, round2, METHODS } from "./store";
 import { openWhatsApp } from "./pdf";
 import { Button, Card, Chips, Field, Note, Select, Sheet, cx, inputCls } from "./ui";
 
 const OPTIONS = [
-  { id: "card", icon: CreditCard, label: "Kart", desc: "Stripe ile kart bilgisi" },
-  { id: "nfc", icon: Nfc, label: "Tap to Pay", desc: "Telefon POS olur (NFC)" },
+  { id: "card", icon: CreditCard, label: "Kart", desc: "Stripe ile kart" },
+  { id: "nfc", icon: Nfc, label: "Tap to Pay", desc: "Telefon POS olur" },
   { id: "link", icon: Link2, label: "Ödeme linki", desc: "Uzaktan öde" },
   { id: "cash", icon: Banknote, label: "Nakit", desc: "Elden tahsilat" },
 ];
+const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "del"];
+
+const Pad = ({ value, onChange }) => {
+  const press = (k) => {
+    if (k === "del") return onChange(value.slice(0, -1));
+    if (k === "," && (value.includes(",") || !value)) return onChange(value || "0,");
+    if (value.includes(",") && value.split(",")[1].length >= 2) return;
+    if (value.replace(",", "").length >= 8) return;
+    onChange(value === "0" && k !== "," ? k : value + k);
+  };
+  return (
+    <div className="grid grid-cols-3 gap-2" data-testid="collect-pad">
+      {KEYS.map((k) => (
+        <button key={k} onClick={() => press(k)} aria-label={k === "del" ? "Sil" : k} data-testid={`collect-pad-${k === "," ? "comma" : k}`} className="flex h-14 items-center justify-center rounded-xl border border-slate-200 bg-white text-[22px] font-semibold text-slate-900 transition-colors hover:bg-slate-50 active:bg-[#e8eef6]">
+          {k === "del" ? <Delete className="h-6 w-6" /> : k}
+        </button>
+      ))}
+    </div>
+  );
+};
 
 export default function Collect({ params, onClose }) {
   const { biz, recordPayment, settlePayment, guard } = useApp();
   const cur = biz.setup.currency;
   const pending = biz.invoices.filter((i) => i.status === "pending");
-  const [mode, setMode] = useState(params.invoiceId || (!params.customerId && pending.length) ? "invoice" : "direct");
-  const [invoiceId, setInvoiceId] = useState(params.invoiceId || pending[0]?.id || "");
-  const [customerId, setCustomerId] = useState(params.customerId || "");
-  const startBal = biz.customers.find((c) => c.id === params.customerId)?.balance[cur] || 0;
-  const [amountStr, setAmountStr] = useState(startBal > 0 ? String(startBal).replace(".", ",") : "");
+  const of = (cid) => pending.filter((i) => (i.customerId || "") === cid);
+  const startInv = biz.invoices.find((i) => i.id === params.invoiceId);
+  const startCust = params.customerId || (startInv ? startInv.customerId || "" : pending[0]?.customerId || biz.customers[0]?.id || "");
+
+  const [mode, setMode] = useState(startInv || params.customerId || pending.length ? "cari" : "carisiz");
+  const [customerId, setCustomerId] = useState(startCust);
+  const [invoiceId, setInvoiceId] = useState(params.invoiceId || (params.customerId ? "" : of(startCust)[0]?.id || ""));
+  const [pad, setPad] = useState("");
   const [method, setMethod] = useState("card");
   const [step, setStep] = useState("form");
   const [busy, setBusy] = useState(false);
   const [payId, setPayId] = useState(null);
+  const [snap, setSnap] = useState(null);
   const [card, setCard] = useState({ number: "", exp: "", cvc: "" });
 
-  const inv = biz.invoices.find((i) => i.id === invoiceId);
-  const byInvoice = mode === "invoice" && inv;
-  const cust = biz.customers.find((c) => c.id === (byInvoice ? inv.customerId : customerId));
-  const amount = byInvoice ? inv.total : round2(num(amountStr));
-  const payload = { amount, method, invoiceId: byInvoice ? inv.id : null, invoiceNo: byInvoice ? inv.no : null, customerId: cust?.id || null, customerName: cust?.name || (byInvoice ? inv.customerName : "Peşin müşteri") };
+  const cari = mode === "cari";
+  const cust = cari ? biz.customers.find((c) => c.id === customerId) : null;
+  const inv = cari ? biz.invoices.find((i) => i.id === invoiceId) : null;
+  const balance = cust?.balance[cur] || 0;
+  const amount = cari ? (inv ? inv.total : Math.max(0, balance)) : round2(num(pad));
+  const payload = { amount, method, invoiceId: inv?.id || null, invoiceNo: inv?.no || null, customerId: cust?.id || null, customerName: cust?.name || inv?.customerName || "Peşin müşteri" };
+  const shown = snap || payload;
   const link = payId ? `https://pay.invoicebank.app/p/${payId.slice(-8)}` : "";
+  const hasWalkIn = of("").length > 0;
 
-  const process = (ms) => {
+  const pickCustomer = (id) => {
+    setCustomerId(id);
+    setInvoiceId(of(id)[0]?.id || "");
+  };
+  const process = (ms, p = snap) => {
     setBusy(true);
     setTimeout(() => {
-      recordPayment(payload);
+      recordPayment(p);
       setBusy(false);
       setStep("done");
     }, ms);
   };
   const next = guard("manager", () => {
-    if (method === "cash") process(0);
+    setSnap(payload);
+    if (method === "cash") process(0, payload);
     else if (method === "link") {
       setPayId(recordPayment(payload));
       setStep("link");
@@ -52,15 +84,15 @@ export default function Collect({ params, onClose }) {
   const cardOk = card.number.replace(/\D/g, "").length >= 15 && /^\d{2}\s?\/\s?\d{2}$/.test(card.exp) && card.cvc.length >= 3;
 
   const footers = {
-    form: <Button className="h-[52px] w-full" disabled={!(amount > 0)} onClick={next} data-testid="collect-continue-button">Devam · {fmt(amount, cur)}</Button>,
-    card: <Button className="h-[52px] w-full" disabled={!cardOk || busy} onClick={() => process(1200)} data-testid="collect-card-pay-button">{busy ? "İşleniyor…" : `${fmt(amount, cur)} öde`}</Button>,
+    form: <Button className="h-[52px] w-full" disabled={!(amount > 0)} onClick={next} data-testid="collect-continue-button">{METHODS[method]} ile tahsil et · {fmt(amount, cur)}</Button>,
+    card: <Button className="h-[52px] w-full" disabled={!cardOk || busy} onClick={() => process(1200)} data-testid="collect-card-pay-button">{busy ? "İşleniyor…" : `${fmt(shown.amount, cur)} öde`}</Button>,
     nfc: <Button className="h-[52px] w-full" disabled={busy} onClick={() => process(1000)} data-testid="collect-nfc-tap-button">{busy ? "Kart okunuyor…" : "Kart dokunuşunu simüle et"}</Button>,
     link: <Button className="h-[52px] w-full" onClick={() => { settlePayment(payId); setStep("done"); }} data-testid="collect-link-paid-button">Müşteri ödedi (simüle et)</Button>,
     done: <Button className="h-[52px] w-full" onClick={onClose} data-testid="collect-done-button">Tamam</Button>,
   };
-  const cardInput = (k, label, ph, cls) => (
+  const cardInput = (k, label, ph) => (
     <Field label={label} id={`collect-card-${k}`}>
-      <input id={`collect-card-${k}`} data-testid={`collect-card-${k}-input`} inputMode="numeric" value={card[k]} placeholder={ph} onChange={(e) => setCard({ ...card, [k]: e.target.value })} className={cx(inputCls, "tnum", cls)} />
+      <input id={`collect-card-${k}`} data-testid={`collect-card-${k}-input`} inputMode="numeric" value={card[k]} placeholder={ph} onChange={(e) => setCard({ ...card, [k]: e.target.value })} className={cx(inputCls, "tnum")} />
     </Field>
   );
 
@@ -68,34 +100,40 @@ export default function Collect({ params, onClose }) {
     <Sheet title="Ödeme al" onClose={onClose} footer={footers[step]} testId="collect-sheet">
       {step === "form" && (
         <div className="pt-5">
-          <Chips testId="collect-mode" value={mode} onChange={setMode} options={[{ value: "invoice", label: "Fatura seçerek" }, { value: "direct", label: "Doğrudan tutar" }]} />
+          <Chips testId="collect-mode" value={mode} onChange={setMode} options={[{ value: "cari", label: "Cari (müşteri + fatura)" }, { value: "carisiz", label: "Carisiz (tutar yaz)" }]} />
           <div className="space-y-4 px-5 pb-5">
-            {mode === "invoice" ? (
-              pending.length ? (
-                <Field label="Bekleyen fatura" id="collect-invoice">
-                  <Select id="collect-invoice" value={invoiceId} onChange={setInvoiceId} options={pending.map((i) => ({ value: i.id, label: `${i.no} · ${i.customerName} · ${fmt(i.total, i.currency)}` }))} />
-                </Field>
+            <div className="rounded-2xl bg-[#1f3a5f] p-5 text-center text-white" data-testid="collect-display">
+              <p className="text-xs uppercase tracking-wider text-white/70">{cari ? (inv ? `${inv.no} · tutar otomatik` : "Cari bakiye · tutar otomatik") : "Tahsil edilecek tutar"}</p>
+              <p className="tnum mt-1 text-[38px] font-bold leading-tight" data-testid="collect-amount">{cari ? fmt(amount, cur) : fmt(0, cur).replace("0,00", pad || "0")}</p>
+              <p className="truncate text-sm text-white/80">{payload.customerName}</p>
+            </div>
+            {cari ? (
+              biz.customers.length || hasWalkIn ? (
+                <>
+                  <Field label="Müşteri" id="collect-customer">
+                    <Select id="collect-customer" value={customerId} onChange={pickCustomer} options={[...(hasWalkIn ? [{ value: "", label: "Peşin müşteri (kayıtsız)" }] : []), ...biz.customers.map((c) => ({ value: c.id, label: `${c.name} · ${fmt(c.balance[cur] || 0, cur)}` }))]} />
+                  </Field>
+                  <Field label="Fatura" id="collect-invoice">
+                    <Select id="collect-invoice" value={invoiceId} onChange={setInvoiceId} options={[...of(customerId).map((i) => ({ value: i.id, label: `${i.no} · ${fmt(i.total, i.currency)}` })), ...(cust ? [{ value: "", label: `Tüm cari bakiye · ${fmt(balance, cur)}` }] : [])]} />
+                  </Field>
+                  {!(amount > 0) && <p className="text-[13px] text-slate-500" data-testid="collect-no-balance">Bu müşterinin açık faturası veya bakiyesi yok.</p>}
+                </>
               ) : (
-                <p className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-500" data-testid="collect-no-invoice">Bekleyen fatura yok. Doğrudan tutar girerek ödeme alabilirsiniz.</p>
+                <p className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-sm text-slate-500" data-testid="collect-no-invoice">Kayıtlı müşteri yok. Carisiz sekmesinden tutar yazarak ödeme alın.</p>
               )
             ) : (
-              <>
-                <Field label="Müşteri (isteğe bağlı)" id="collect-customer">
-                  <Select id="collect-customer" value={customerId} onChange={setCustomerId} options={[{ value: "", label: "Cariye işlemeden al" }, ...biz.customers.map((c) => ({ value: c.id, label: `${c.name} · ${fmt(c.balance[cur] || 0, cur)}` }))]} />
-                </Field>
-                <Field label={`Tutar (${cur})`} id="collect-amount">
-                  <input id="collect-amount" data-testid="collect-amount-input" inputMode="decimal" value={amountStr} placeholder="0,00" onChange={(e) => setAmountStr(e.target.value)} className={cx(inputCls, "tnum h-14 text-[22px] font-bold")} />
-                </Field>
-              </>
+              <Pad value={pad} onChange={setPad} />
             )}
             <div>
               <span className="mb-1.5 block text-[13px] font-medium text-slate-600">Ödeme yöntemi</span>
               <div className="grid grid-cols-2 gap-2" role="radiogroup">
                 {OPTIONS.map((o) => (
-                  <button key={o.id} role="radio" aria-checked={method === o.id} onClick={() => setMethod(o.id)} data-testid={`collect-method-${o.id}`} className={cx("min-h-[84px] rounded-xl border p-3 text-left transition-colors", method === o.id ? "border-[#1f3a5f] bg-[#e8eef6]" : "border-slate-200 bg-white")}>
-                    <o.icon className="h-5 w-5 text-[#1f3a5f]" />
-                    <span className="mt-1.5 block text-[15px] font-semibold text-slate-900">{o.label}</span>
-                    <span className="block text-xs text-slate-500">{o.desc}</span>
+                  <button key={o.id} role="radio" aria-checked={method === o.id} onClick={() => setMethod(o.id)} data-testid={`collect-method-${o.id}`} className={cx("flex min-h-[60px] items-center gap-2.5 rounded-xl border p-3 text-left transition-colors", method === o.id ? "border-[#1f3a5f] bg-[#e8eef6]" : "border-slate-200 bg-white")}>
+                    <o.icon className="h-5 w-5 shrink-0 text-[#1f3a5f]" />
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-semibold text-slate-900">{o.label}</span>
+                      <span className="block truncate text-[11px] text-slate-500">{o.desc}</span>
+                    </span>
                   </button>
                 ))}
               </div>
@@ -105,11 +143,11 @@ export default function Collect({ params, onClose }) {
       )}
       {step === "card" && (
         <div className="space-y-4 px-5 py-5" data-testid="collect-card-step">
-          <Card className="bg-[#1f3a5f] p-5 text-white">
+          <div className="rounded-2xl bg-[#1f3a5f] p-5 text-white">
             <p className="text-xs uppercase tracking-wider text-white/70">Stripe ile güvenli ödeme</p>
-            <p className="tnum mt-2 text-[28px] font-bold">{fmt(amount, cur)}</p>
-            <p className="text-sm text-white/80">{payload.customerName}{payload.invoiceNo ? ` · ${payload.invoiceNo}` : ""}</p>
-          </Card>
+            <p className="tnum mt-2 text-[28px] font-bold">{fmt(shown.amount, cur)}</p>
+            <p className="text-sm text-white/80">{shown.customerName}{shown.invoiceNo ? ` · ${shown.invoiceNo}` : ""}</p>
+          </div>
           {cardInput("number", "Kart numarası", "4242 4242 4242 4242")}
           <div className="grid grid-cols-2 gap-3">
             {cardInput("exp", "Son kullanma", "AA/YY")}
@@ -124,7 +162,7 @@ export default function Collect({ params, onClose }) {
             <span className="absolute inset-0 animate-ping rounded-full bg-[#1f3a5f]/15" />
             <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[#1f3a5f] text-white"><Nfc className="h-11 w-11" /></span>
           </span>
-          <p className="tnum mt-6 text-[30px] font-bold text-slate-900">{fmt(amount, cur)}</p>
+          <p className="tnum mt-6 text-[30px] font-bold text-slate-900">{fmt(shown.amount, cur)}</p>
           <p className="mt-2 text-[15px] font-semibold text-slate-800">Kartı veya telefonu cihazın arkasına yaklaştırın</p>
           <p className="mt-1 text-sm text-slate-500">Temassız kart, Apple Pay ve Google Pay kabul edilir.</p>
           <div className="mt-6 w-full"><Note>Prototip: NFC okuma simüle edilir.</Note></div>
@@ -133,12 +171,12 @@ export default function Collect({ params, onClose }) {
       {step === "link" && (
         <div className="space-y-4 px-5 py-5" data-testid="collect-link-step">
           <Card className="p-4">
-            <p className="text-[13px] font-medium text-slate-500">Ödeme linki · {fmt(amount, cur)}</p>
+            <p className="text-[13px] font-medium text-slate-500">Ödeme linki · {fmt(shown.amount, cur)}</p>
             <p className="mt-1 break-all text-[15px] font-semibold text-[#1f3a5f]" data-testid="collect-link-url">{link}</p>
           </Card>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" className="px-2" onClick={() => { navigator.clipboard?.writeText(link); toast.success("Link kopyalandı"); }} data-testid="collect-link-copy-button"><Copy className="h-4 w-4" /> Kopyala</Button>
-            <Button variant="outline" className="px-2" onClick={() => openWhatsApp(cust?.phone, `${fmt(amount, cur)} tutarındaki ödemenizi bu linkten yapabilirsiniz: ${link}`)} data-testid="collect-link-whatsapp-button"><MessageCircle className="h-4 w-4" /> WhatsApp</Button>
+            <Button variant="outline" className="px-2" onClick={() => openWhatsApp(cust?.phone, `${fmt(shown.amount, cur)} tutarındaki ödemenizi bu linkten yapabilirsiniz: ${link}`)} data-testid="collect-link-whatsapp-button"><MessageCircle className="h-4 w-4" /> WhatsApp</Button>
           </div>
           <Note>Link "Bekliyor" olarak kaydedildi. Müşteri ödediğinde fatura ve cari otomatik kapanır; prototipte bunu aşağıdaki düğmeyle simüle edin.</Note>
         </div>
@@ -147,8 +185,8 @@ export default function Collect({ params, onClose }) {
         <div className="flex flex-col items-center px-5 py-12 text-center" data-testid="collect-done-step">
           <CheckCircle2 className="h-16 w-16 text-[#166534]" />
           <p className="mt-4 text-[20px] font-bold text-slate-900">Ödeme alındı</p>
-          <p className="tnum mt-1 text-[28px] font-bold text-slate-900" data-testid="collect-done-amount">{fmt(amount, cur)}</p>
-          <p className="mt-1 text-sm text-slate-500">{METHODS[method]} · {payload.customerName}{payload.invoiceNo ? ` · ${payload.invoiceNo}` : ""}</p>
+          <p className="tnum mt-1 text-[28px] font-bold text-slate-900" data-testid="collect-done-amount">{fmt(shown.amount, cur)}</p>
+          <p className="mt-1 text-sm text-slate-500">{METHODS[method]} · {shown.customerName}{shown.invoiceNo ? ` · ${shown.invoiceNo}` : ""}</p>
         </div>
       )}
     </Sheet>

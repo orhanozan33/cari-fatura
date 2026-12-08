@@ -1,18 +1,9 @@
 import { useRef } from "react";
-import { BellRing, Check, Crown, ImagePlus, KeyRound, LayoutGrid, LogOut, MessageCircle, Monitor, Percent, UsersRound } from "lucide-react";
+import { BellRing, Building2, Crown, Languages, ImagePlus, KeyRound, LayoutGrid, LogOut, MessageCircle, Monitor, Percent, UsersRound } from "lucide-react";
 import { toast } from "sonner";
-import { useApp, LANGUAGES, COUNTRIES, CURRENCIES, PLANS, ROLES, readImage } from "./store";
+import { useApp, LANGUAGES, COUNTRIES, CURRENCIES, PLANS, ROLES, readImage, resolveLang } from "./store";
 import { useT } from "./i18n";
-import { Badge, Button, PageHeader, Row, Section, cx } from "./ui";
-
-const LangRow = ({ lang, active, onSelect }) => (
-  <button role="radio" aria-checked={active} onClick={onSelect} className="flex min-h-[56px] w-full items-center justify-between px-4 text-left hover:bg-slate-50" data-testid={`settings-language-${lang.code}`}>
-    <span className={cx("text-[15px]", active ? "font-semibold text-slate-900" : "text-slate-700")}>{lang.name}</span>
-    <span className={cx("flex h-6 w-6 items-center justify-center rounded-full border-2", active ? "border-[#1f3a5f] bg-[#1f3a5f]" : "border-slate-300")}>
-      {active && <Check className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
-    </span>
-  </button>
-);
+import { Badge, Button, PageHeader, Row, Section, Select } from "./ui";
 
 const AssetRow = ({ k, label, hint }) => {
   const { biz, setAsset, guard } = useApp();
@@ -63,7 +54,6 @@ export default function Settings({ openSheet }) {
   const hasPin = !!biz.settings.pin;
   const tax = biz.settings.tax;
   const open = (type) => () => openSheet({ type });
-  const langs = [{ code: "auto", name: "Cihaz dili" }, ...LANGUAGES];
 
   return (
     <div className="pb-8 animate-fade-up" data-testid="settings-screen">
@@ -79,15 +69,18 @@ export default function Settings({ openSheet }) {
             <p className="font-semibold text-slate-900" data-testid="settings-currency">{currency?.name} ({currency?.symbol})</p>
           </div>
         </div>
+        <Row icon={Building2} label="İşletme bilgileri" sub="Telefon, adres, e-posta, vergi no · faturada görünür" onClick={open("business")} testId="settings-business-info-button" />
         <Row icon={Percent} label="Vergi ayarları" meta={<Badge tone={tax.enabled ? "success" : "neutral"}>{tax.enabled ? `${tax.name} %${tax.rate}` : "Kapalı"}</Badge>} onClick={open("tax")} testId="settings-tax-button" />
         <Row icon={UsersRound} label="Ekip ve roller" meta={<Badge tone="primary">{ROLES[role].label}</Badge>} onClick={open("team")} testId="settings-team-button" />
         <Row icon={Crown} label="Abonelik" meta={<Badge tone="neutral">{PLANS.find((p) => p.id === biz.plan).name}</Badge>} onClick={open("plan")} testId="settings-plan-button" />
       </Section>
       <Section title="Dil" testId="settings-language">
-        <div role="radiogroup">
-          {langs.map((l) => (
-            <LangRow key={l.code} lang={l} active={biz.setup.language === l.code} onSelect={() => { setLanguage(l.code); toast.success(`Dil: ${l.name}`); }} />
-          ))}
+        <div className="flex min-h-[64px] items-center gap-3 px-4 py-2">
+          <Languages className="h-5 w-5 shrink-0 text-[#1f3a5f]" />
+          <span className="flex-1 text-[15px] font-medium text-slate-800">Uygulama dili</span>
+          <div className="w-40">
+            <Select id="settings-language-select" aria-label="Uygulama dili" value={resolveLang(biz.setup.language)} onChange={(v) => { setLanguage(v); toast.success(`Dil: ${LANGUAGES.find((l) => l.code === v).name}`); }} options={LANGUAGES.map((l) => ({ value: l.code, label: l.name }))} />
+          </div>
         </div>
       </Section>
       <Section title="Fatura görünümü" testId="settings-invoice-look">

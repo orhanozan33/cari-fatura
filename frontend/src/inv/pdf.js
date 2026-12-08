@@ -9,10 +9,10 @@ export const downloadPdf = async (node, filename) => {
   const m = 36;
   const w = Math.min(W - m * 2, (canvas.width / 2) * 1.15);
   const h = (canvas.height * w) / canvas.width;
-  const img = canvas.toDataURL("image/png");
+  const img = canvas.toDataURL("image/jpeg", 0.92);
   for (let off = 0; off < h; off += H - m * 2) {
     if (off) pdf.addPage();
-    pdf.addImage(img, "PNG", (W - w) / 2, m - off, w, h);
+    pdf.addImage(img, "JPEG", (W - w) / 2, m - off, w, h);
   }
   pdf.save(filename);
 };
