@@ -156,7 +156,7 @@ export function AppProvider({ children }) {
     const e = email.trim().toLowerCase();
     if (!state.users[e] || state.users[e].password !== password) return "E-posta veya şifre hatalı.";
     setState((s) => ({ ...s, session: e }));
-    setUnlocked(false);
+    setUnlocked(true);
     return null;
   };
 

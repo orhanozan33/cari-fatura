@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend-only E2E testing (Playwright, 390x844 mobile + 1920x1080 desktop phone frame) of the InvoiceBank localStorage prototype. Tested: onboarding (Devam x3 -> Başla, Atla), auth validation + wrong password + duplicate register, demo login + home stats, register -> setup once -> re-login without setup, new sale flow (carili disabled without customer, totals, toast, Satışlar/Faturalar/Müşteriler/Home updates, stock decrement), peşin sale, invoice detail from invoice/sale/customer cards, Tahsilat al on invoice and customer, customer search/add/validation, settings language, logo/stamp/signature upload/remove + non-image rejection + rendering on invoice, PIN setup (mismatch + match), PIN lock wrong/correct, PIN remove, logout, bottom nav 5 tabs. Everything works except one PIN bug: after setting a PIN the app locks you out straight away.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PinSetup / store.setPin", "issue": "Right after you set a PIN from Ayarlar (when logged in by password or the demo button), the app jumps to PinLock instead of going back to Settings. You must type the new PIN again, and the Shell then remounts on the Ana Sayfa tab, so you lose your place. Cause: login() calls setUnlocked(false), and App.js Router shows PinLock whenever biz.settings.pin && !unlocked. Accounts created by register are not affected because register sets unlocked=true. Fix: call setUnlocked(true) inside setPin, or set unlocked=true on a successful password login.", "selector": "[data-testid=pin-setup-sheet] -> [data-testid=pin-lock-screen]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Sheets (new sale save, customer collect, invoice pay, settings)", "issues": ["Sonner toasts at top-center cover the sheet header and back button (sheet-back-button) for a few seconds. Toasts also stack: several overlapping toasts show at once on Settings after several uploads."]},
+      {"screen": "Auth after password login", "issue_note": "", "issues": ["If a PIN is set, logging in with a password (or the demo button) still asks for the PIN at once. The user is asked twice; please confirm this is intended."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix the PIN lock that appears right after setting a PIN: in store.js setPin, also call setUnlocked(true), or have login() set unlocked to true.",
+    "Optional: move the Toaster offset or position so it does not cover the sheet header and back button."
+  ],
+  "critical_code_review_comments": [
+    "store.js login() calls setUnlocked(false) while setPin does not unlock, which causes the HIGH bug above.",
+    "saveSetup seeds every newly registered business with demo customers and sales (Ayşe Yılmaz etc.), so a brand-new account starts with fake data. Fine for a prototype, but say so in the UI or make it optional.",
+    "The home 'Bugünkü satış' demo value (CA$99,98) is fixed when localStorage is first created. On later days the seeded 'today' sale becomes 'Dün' and the stat drops to 0.",
+    "markInvoicePaid and collectCustomer assume inv and cust exist, so a stale id would throw. Low risk with the current UI.",
+    "App.js Router does not guard against corrupted localStorage (for example missing users or data); load() only guards against JSON parse errors."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (no backend)", "frontend": "~96% (1 failing behaviour out of ~25 checks)"},
+  "seed_data_creation": "Only in the test browser's localStorage: TEST_ user test_can@example.com / secret12 and customer TEST_Zeynep Ak. Each Playwright run uses a fresh browser context, so nothing persists.",
+  "test_credentials": "/app/memory/test_credentials.md contains only a template with no credentials. The demo account demo@ornekticaret.com / demo1234 from the review request was used.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Each browser_automation call starts with a fresh localStorage. Flow: click onboarding-skip-button, then auth-demo-button. Seed data: invoice i4 (INV-0004, Ayşe c1, pending CA$99,98), customers c1..c3, products p1..p5. Retest the PIN set -> should stay on Settings without a lock screen; after a reload the lock should appear."
+}
