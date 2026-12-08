@@ -1,8 +1,9 @@
 import { useRef } from "react";
-import { Check, ChevronRight, ImagePlus, KeyRound, LogOut } from "lucide-react";
+import { BellRing, Check, Crown, ImagePlus, KeyRound, LayoutGrid, LogOut, MessageCircle, Monitor, Percent, UsersRound } from "lucide-react";
 import { toast } from "sonner";
-import { useApp, LANGUAGES, COUNTRIES, CURRENCIES, readImage } from "./store";
-import { Badge, Button, PageHeader, Section, cx } from "./ui";
+import { useApp, LANGUAGES, COUNTRIES, CURRENCIES, PLANS, ROLES, readImage } from "./store";
+import { useT } from "./i18n";
+import { Badge, Button, PageHeader, Row, Section, cx } from "./ui";
 
 const LangRow = ({ lang, active, onSelect }) => (
   <button role="radio" aria-checked={active} onClick={onSelect} className="flex min-h-[56px] w-full items-center justify-between px-4 text-left hover:bg-slate-50" data-testid={`settings-language-${lang.code}`}>
@@ -14,7 +15,7 @@ const LangRow = ({ lang, active, onSelect }) => (
 );
 
 const AssetRow = ({ k, label, hint }) => {
-  const { biz, setAsset } = useApp();
+  const { biz, setAsset, guard } = useApp();
   const ref = useRef(null);
   const src = biz.settings[k];
 
@@ -37,14 +38,14 @@ const AssetRow = ({ k, label, hint }) => {
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-semibold text-slate-900">{label}</p>
-        <p className="text-xs text-slate-500">{src ? "Faturalarda görünüyor" : hint}</p>
+        <p className="text-xs text-slate-500">{src ? "Faturalarda ve PDF'de görünüyor" : hint}</p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-0.5">
-        <Button variant="outline" className="h-10 min-h-[44px] px-3 text-sm" onClick={() => ref.current.click()} data-testid={`settings-asset-${k}-upload`}>
+        <Button variant="outline" className="h-10 min-h-[44px] px-3 text-sm" onClick={guard("owner", () => ref.current.click())} data-testid={`settings-asset-${k}-upload`}>
           {src ? "Değiştir" : "Yükle"}
         </Button>
         {src && (
-          <button className="min-h-[32px] px-2 text-xs font-semibold text-red-700" onClick={() => setAsset(k, null)} data-testid={`settings-asset-${k}-remove`}>
+          <button className="min-h-[32px] px-2 text-xs font-semibold text-red-700" onClick={guard("owner", () => setAsset(k, null))} data-testid={`settings-asset-${k}-remove`}>
             Kaldır
           </button>
         )}
@@ -54,24 +55,19 @@ const AssetRow = ({ k, label, hint }) => {
   );
 };
 
-const Row = ({ icon: Icon, label, meta, onClick, testId, danger }) => (
-  <button onClick={onClick} className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left hover:bg-slate-50" data-testid={testId}>
-    <Icon className={cx("h-5 w-5", danger ? "text-red-700" : "text-[#1f3a5f]")} />
-    <span className={cx("flex-1 text-[15px] font-medium", danger ? "text-red-700" : "text-slate-800")}>{label}</span>
-    {meta}
-    {!danger && <ChevronRight className="h-5 w-5 text-slate-400" />}
-  </button>
-);
-
 export default function Settings({ openSheet }) {
-  const { user, biz, setLanguage, setPin, logout } = useApp();
+  const { user, biz, role, setLanguage, setPin, logout } = useApp();
+  const t = useT();
   const country = COUNTRIES.find((c) => c.code === biz.setup.country);
   const currency = CURRENCIES.find((c) => c.code === biz.setup.currency);
   const hasPin = !!biz.settings.pin;
+  const tax = biz.settings.tax;
+  const open = (type) => () => openSheet({ type });
+  const langs = [{ code: "auto", name: "Cihaz dili" }, ...LANGUAGES];
 
   return (
     <div className="pb-8 animate-fade-up" data-testid="settings-screen">
-      <PageHeader title="Ayarlar" subtitle={`${user.business} · ${user.email}`} />
+      <PageHeader title={t("settings")} subtitle={`${user.business} · ${user.email}`} />
       <Section title="İşletme" testId="settings-business">
         <div className="grid grid-cols-2 gap-3 p-4 text-[13px]">
           <div>
@@ -83,10 +79,13 @@ export default function Settings({ openSheet }) {
             <p className="font-semibold text-slate-900" data-testid="settings-currency">{currency?.name} ({currency?.symbol})</p>
           </div>
         </div>
+        <Row icon={Percent} label="Vergi ayarları" meta={<Badge tone={tax.enabled ? "success" : "neutral"}>{tax.enabled ? `${tax.name} %${tax.rate}` : "Kapalı"}</Badge>} onClick={open("tax")} testId="settings-tax-button" />
+        <Row icon={UsersRound} label="Ekip ve roller" meta={<Badge tone="primary">{ROLES[role].label}</Badge>} onClick={open("team")} testId="settings-team-button" />
+        <Row icon={Crown} label="Abonelik" meta={<Badge tone="neutral">{PLANS.find((p) => p.id === biz.plan).name}</Badge>} onClick={open("plan")} testId="settings-plan-button" />
       </Section>
       <Section title="Dil" testId="settings-language">
         <div role="radiogroup">
-          {LANGUAGES.map((l) => (
+          {langs.map((l) => (
             <LangRow key={l.code} lang={l} active={biz.setup.language === l.code} onSelect={() => { setLanguage(l.code); toast.success(`Dil: ${l.name}`); }} />
           ))}
         </div>
@@ -96,8 +95,16 @@ export default function Settings({ openSheet }) {
         <AssetRow k="stamp" label="Kaşe" hint="Faturanın altına basılır" />
         <AssetRow k="signature" label="İmza" hint="Kaşenin yanında yer alır" />
       </Section>
+      <Section title="Bildirim ve iletişim" testId="settings-communication">
+        <Row icon={BellRing} label="Hatırlatmalar" sub="Stok ve ödeme" onClick={open("reminders")} testId="settings-reminders-button" />
+        <Row icon={MessageCircle} label="WhatsApp şablonları" onClick={open("whatsapp")} testId="settings-whatsapp-button" />
+      </Section>
+      <Section title="Uygulama" testId="settings-app">
+        <Row icon={Monitor} label="Masaüstü panel" sub="PWA olarak yükle" onClick={open("desktop")} testId="settings-desktop-button" />
+        <Row icon={LayoutGrid} label="Tüm özellikler" onClick={open("more")} testId="settings-more-button" />
+      </Section>
       <Section title="Hesap ve güvenlik" testId="settings-account">
-        <Row icon={KeyRound} label={hasPin ? "PIN'i değiştir" : "PIN belirle"} meta={<Badge tone={hasPin ? "success" : "neutral"}>{hasPin ? "Açık" : "Kapalı"}</Badge>} onClick={() => openSheet({ type: "pin" })} testId="settings-pin-button" />
+        <Row icon={KeyRound} label={hasPin ? "PIN'i değiştir" : "PIN belirle"} meta={<Badge tone={hasPin ? "success" : "neutral"}>{hasPin ? "Açık" : "Kapalı"}</Badge>} onClick={open("pin")} testId="settings-pin-button" />
         {hasPin && <Row icon={KeyRound} label="PIN'i kaldır" onClick={() => { setPin(null); toast.success("PIN kaldırıldı"); }} testId="settings-pin-remove-button" />}
         <Row icon={LogOut} label="Çıkış yap" onClick={logout} testId="settings-logout-button" danger />
       </Section>

@@ -1,4 +1,31 @@
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Info } from "lucide-react";
+
+export const Row = ({ icon: Icon, label, sub, meta, onClick, testId, danger }) => (
+  <button onClick={onClick} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-slate-50" data-testid={testId}>
+    <Icon className={danger ? "h-5 w-5 shrink-0 text-red-700" : "h-5 w-5 shrink-0 text-[#1f3a5f]"} />
+    <span className="min-w-0 flex-1">
+      <span className={danger ? "block text-[15px] font-medium text-red-700" : "block text-[15px] font-medium text-slate-800"}>{label}</span>
+      {sub && <span className="block text-xs text-slate-500">{sub}</span>}
+    </span>
+    {meta}
+    {!danger && <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />}
+  </button>
+);
+
+export const Toggle = ({ checked, onChange, testId, label }) => (
+  <button role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} data-testid={testId} className="flex h-11 w-14 shrink-0 items-center justify-center">
+    <span className={checked ? "flex h-7 w-12 items-center rounded-full bg-[#1f3a5f] px-0.5 transition-colors" : "flex h-7 w-12 items-center rounded-full bg-slate-300 px-0.5 transition-colors"}>
+      <span className={checked ? "h-6 w-6 translate-x-5 rounded-full bg-white shadow transition-transform" : "h-6 w-6 rounded-full bg-white shadow transition-transform"} />
+    </span>
+  </button>
+);
+
+export const Note = ({ children, testId }) => (
+  <p className="flex gap-2 rounded-xl border border-[#bae6fd] bg-[#f0f9ff] p-3 text-[13px] leading-relaxed text-[#075985]" data-testid={testId}>
+    <Info className="mt-0.5 h-4 w-4 shrink-0" />
+    <span>{children}</span>
+  </p>
+);
 
 export const cx = (...a) => a.filter(Boolean).join(" ");
 
@@ -39,6 +66,7 @@ export const Badge = ({ tone = "neutral", children, ...p }) => (
 export const STATUS = {
   paid: { label: "Ödendi", tone: "success" },
   pending: { label: "Beklemede", tone: "warning" },
+  cancelled: { label: "İptal", tone: "neutral" },
 };
 export const TYPE = {
   carili: { label: "Carili", tone: "primary" },

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Search, UserPlus, Users } from "lucide-react";
 import { useApp, fmt } from "./store";
+import { useT } from "./i18n";
 import { Badge, Button, Card, Empty, PageHeader, cx, initials, inputCls } from "./ui";
 
 export const BalanceList = ({ balance, size = "base" }) => {
@@ -18,13 +19,14 @@ const isOpen = (c) => Object.values(c.balance).some((v) => v > 0);
 
 export default function Customers({ openSheet }) {
   const { biz } = useApp();
+  const t = useT();
   const [q, setQ] = useState("");
   const list = biz.customers.filter((c) => `${c.name} ${c.phone} ${c.email}`.toLocaleLowerCase("tr-TR").includes(q.toLocaleLowerCase("tr-TR")));
 
   return (
     <div className="pb-8 animate-fade-up" data-testid="customers-screen">
       <PageHeader
-        title="Müşteriler"
+        title={t("customers")}
         subtitle={`${biz.customers.length} cari hesap`}
         action={
           <Button variant="outline" className="h-11 min-h-0 px-4" onClick={() => openSheet({ type: "addCustomer" })} data-testid="customers-add-button">

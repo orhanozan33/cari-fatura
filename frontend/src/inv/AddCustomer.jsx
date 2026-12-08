@@ -4,19 +4,19 @@ import { useApp } from "./store";
 import { Button, Field, Sheet, cx, inputCls } from "./ui";
 
 export default function AddCustomer({ onClose, openSheet }) {
-  const { addCustomer } = useApp();
+  const { addCustomer, guard } = useApp();
   const [f, setF] = useState({ name: "", phone: "", email: "" });
   const [error, setError] = useState("");
 
-  const save = () => {
+  const save = guard("manager", () => {
     if (!f.name.trim()) {
       setError("Müşteri adını yazın.");
       return;
     }
     const id = addCustomer({ name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() });
     toast.success("Müşteri eklendi");
-    openSheet({ type: "customer", id });
-  };
+    openSheet({ type: "customer", id, replace: true });
+  });
 
   const input = (k, label, type, ph) => (
     <Field label={label} id={`add-customer-${k}`} error={k === "name" ? error : ""}>
