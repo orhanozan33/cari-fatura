@@ -1,34 +1,36 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+.phone-stage {
+    min-height: 100dvh;
+    background: #e5e9ef;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
+.phone-frame {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #f8fafc;
+    transform: translateZ(0);
+}
+
+@media (min-width: 520px) {
+    .phone-stage {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 0;
+        background:
+            radial-gradient(circle at 20% 20%, rgba(31, 58, 95, 0.08), transparent 40%),
+            #e5e9ef;
+    }
+    .phone-frame {
+        width: 390px;
+        height: min(844px, calc(100dvh - 48px));
+        border: 10px solid #0f172a;
+        border-radius: 46px;
+        box-shadow: 0 30px 60px -20px rgba(15, 23, 42, 0.45);
     }
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
-}
-
-.App-link {
-    color: #61dafb;
-}
-
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.receipt {
+    background-image: radial-gradient(circle at 0 50%, transparent 0, transparent 0);
 }

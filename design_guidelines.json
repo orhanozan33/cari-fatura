@@ -1,0 +1,115 @@
+{
+  "name": "InvoiceBank",
+  "description": "Küçük esnaf ve satıcılar için fatura ve cari hesap mobil uygulaması; esnaf ve perakendeci, mobil öncelikli telefon prototipi",
+  "build_now": "Onboarding -> Giriş/Kayıt + İlk Kurulum (dil/para birimi) -> Ana Sayfa (3 özet kart + Hızlı Satış) -> Satışlar -> Faturalar -> Müşteriler -> Ayarlar ve kalıcı Alt Gezinme çubuğu ile tam döngü prototipi oluştur.",
+  "tokens": {
+    "colors": {
+      "primary": "#1f3a5f",
+      "on-primary": "#ffffff",
+      "primary-container": "#e8eef6",
+      "on-primary-container": "#11233b",
+      "background": "#f8fafc",
+      "surface": "#ffffff",
+      "surface-container": "#f1f5f9",
+      "on-surface": "#0f172a",
+      "on-surface-variant": "#64748b",
+      "outline": "#94a3b8",
+      "outline-variant": "#e2e8f0",
+      "error": "#b91c1c",
+      "on-error": "#ffffff",
+      "error-container": "#fef2f2",
+      "on-error-container": "#991b1b",
+      "success-container": "#f0fdf4",
+      "on-success-container": "#166534",
+      "warning-container": "#fffbeb",
+      "on-warning-container": "#92400e",
+      "info-container": "#f0f9ff",
+      "on-info-container": "#075985",
+      "chart-1": "#1f3a5f",
+      "chart-2": "#0d9488",
+      "chart-3": "#d97706",
+      "chart-4": "#6366f1"
+    },
+    "typography": {
+      "headline-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "26px", "fontWeight": 700, "lineHeight": 1.25},
+      "headline-md": {"fontFamily": "Plus Jakarta Sans", "fontSize": "18px", "fontWeight": 600, "lineHeight": 1.35},
+      "body-md": {"fontFamily": "Plus Jakarta Sans", "fontSize": "15px", "fontWeight": 400, "lineHeight": 1.5},
+      "label-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "15px", "fontWeight": 600, "lineHeight": 1.4},
+      "label-md": {"fontFamily": "Plus Jakarta Sans", "fontSize": "12px", "fontWeight": 500, "lineHeight": 1.4},
+      "number-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "28px", "fontWeight": 700, "lineHeight": 1.2, "fontFeature": "tnum"},
+      "body-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "16px", "fontWeight": 400, "lineHeight": 1.6},
+      "display-lg": {"fontFamily": "Plus Jakarta Sans", "fontSize": "32px", "fontWeight": 700, "lineHeight": 1.2}
+    },
+    "rounded": {"sm": "6px", "md": "10px", "lg": "16px", "full": "9999px"},
+    "spacing": {"base": "4px", "sm": "8px", "md": "16px", "lg": "20px", "xl": "28px", "control": "50px", "row": "72px", "content-max": "430px"},
+    "components": {
+      "button-primary": {"backgroundColor": "{colors.primary}", "textColor": "{colors.on-primary}", "rounded": "{rounded.md}", "height": "50px"},
+      "button-secondary": {"backgroundColor": "{colors.surface}", "textColor": "{colors.primary}", "rounded": "{rounded.md}", "height": "48px"},
+      "input": {"backgroundColor": "{colors.surface}", "textColor": "{colors.on-surface}", "rounded": "{rounded.md}", "height": "48px"},
+      "nav-item-active": {"backgroundColor": "{colors.primary-container}", "textColor": "{colors.primary}", "rounded": "{rounded.md}"},
+      "table-header": {"backgroundColor": "{colors.surface-container}", "textColor": "{colors.on-surface-variant}", "height": "40px"},
+      "table-row": {"backgroundColor": "{colors.surface}", "textColor": "{colors.on-surface}", "height": "{spacing.row}"},
+      "badge-status": {"backgroundColor": "{colors.success-container}", "textColor": "{colors.on-success-container}", "rounded": "{rounded.full}"}
+    }
+  },
+  "guidelines": {
+    "overview": [
+      "Category: Finans ve operasyon; sub-category: Küçük esnaf, satıcı ve toptancılar için mobil fatura-cari defteri.",
+      "Users and usage: Esnaf ve dükkan sahipleri, akıllı telefon ekranında, dükkanda tezgâhta veya sevkiyatta günde 15-30 kez hızlı satış kaydetmek, cari bakiye bakmak ve fatura kontrol etmek için kullanır.",
+      "What suits it: Mobil öncelikli (telefon çerçevesi), 48-52px yüksek touch-target düğmeler, 64-80px liste satırları, alt gezinme çubuğu (5 sekme), tek dokunuşla 'Yeni Satış', temiz ve net Türkçe esnaf terminolojisi.",
+      "Concept: Dijital Esnaf Makbuzu ve Defteri: Lacivert güven veren kurumsal mühür, sade beyaz kartlar, net para birimi ve bakiye rozetleri. Brand moment: Onboarding makbuz kartları ve kurulum ekranı.",
+      "User choices: Ana renk lacivert #1f3a5f, arka plan açık gri, kartlar beyaz, ince kenarlıklar (1px border-slate-200), gölge yalnızca modal ve açılır panellerde. Margins 16-20px, başlık 24-28px, body 14-16px, primary button 48-56px, liste satırı 64-80px. Dokunma hedefi ≥44-48px. Ekranda tek ana eylem, ikinciller çizgili. Durumlar hem rozet rengi hem net Türkçe metinle. FAB yok, her sayfada ana sayfa düğmesi yok. 5 sekmeli alt bar.",
+      "This design is deliberate: its fonts, colours, flat surfaces, spacing and calm motion take precedence over generic visual defaults."
+    ],
+    "colors": [
+      "Ana renk lacivert #1f3a5f (koyu derin navy); gri ailesi slate/soğuk gri (#f8fafc bg, #ffffff yüzey, #e2e8f0 kenarlık, #0f172a yazı).",
+      "The primary marks the main action, the selected item, links and focus; everything else stays neutral.",
+      "Statuses: Ödendi (success: #f0fdf4 / #166534), Beklemede (warning: #fffbeb / #92400e), İptal / Gecikmiş (error: #fef2f2 / #991b1b), Peşin / Carili (info/neutral rozetleri). Her durum arka plan rengi ve açık metin etiketi içerir."
+    ],
+    "typography": [
+      "Plus Jakarta Sans from Google Fonts (400, 500, 600, 700) for all work screens: Çağdaş, son derece net okunabilir ve rakamları hizalı gösteren geometri. Display font: Plus Jakarta Sans.",
+      "Labels 12-13px in on-surface-variant. Tutarlar, adetler ve tarih tabular rakamlarla formatlı (ör. CA$99,98 veya 1.450,00 ₺). Esnaf jargonu: Açık Alacak, Cari Bakiye, Peşin Satış, Tahsilat."
+    ],
+    "layout": [
+      "Navigation: Telefon kabuğunda alt gezinme çubuğu (5 sekme): Ana Sayfa, Satışlar, Faturalar, Müşteriler, Ayarlar.",
+      "Content max width 430px (mobil cihaz çerçevesi ortalanmış, masaüstünde gerçek telefon deneyimi sunan viewport), 16-20px iç kenar boşlukları.",
+      "Breakpoints: Mobil cihazda tam ekran (100vw/100vh), masaüstü veya geniş ekranda ortalanmış gerçekçi iPhone/Android çerçevesi, 48px+ dokunma hedefleri, yatay kaydırma kesinlikle yok."
+    ],
+    "elevation_and_depth": [
+      "Flat: Kartlar ve listeler 1px border (#e2e8f0) ile sınırlı; gölge yalnızca tab bar üst kenarında çok hafif (0 -1px 3px rgba(0,0,0,0.04)) ve modal pencerelerde kullanılır."
+    ],
+    "shapes": [
+      "8-10px yuvarlatılmış köşeler buton ve girdilerde, 12-16px kartlarda, tam yuvarlak (9999px) durum rozetlerinde."
+    ],
+    "components": [
+      "States: Dokunma geri bildirimi (active:scale-[0.98]), focus 2px navy ring, disabled opasite 0.5.",
+      "Names: Müşteri ve ürün adları tam metin, taşmadan 2 satıra kadar sarılır; tutarlar ve fatura no tek satırda kalır.",
+      "Tables and Lists: Satış ve Fatura listelerinde 68-76px yüksekliğinde esnaf kartları; sol tarafta müşteri adı ve tarih, sağ tarafta belirgin kalın tutar ve altında renkli durum etiketi.",
+      "Status pills: Hem renkli arka plan hem de net Türkçe metin (Örn: 'Ödendi', 'Carili', 'Peşin', 'Açık Alacak').",
+      "Inputs: 48px yükseklik, net etiket yukarıda, yer tutucu soluk, dokunmaya uygun büyük temiz alan.",
+      "Key numbers: Ana sayfada en fazla 3 özet kart: Bugünkü Satış, Açık Alacak, Düşük Stok. Kartlar tek satırda yan yana veya 2+1 grid.",
+      "Signature: 1) Büyük 'Yeni Satış' hızlı işlem kartı/butonu (48-52px navy), 2) Makbuz tarzı delikli satış ve fatura önizleme kartı, 3) Ayarlarda dijital kaşe, imza ve logo yükleme önizleme modülü."
+    ],
+    "dos_and_donts": [
+      "Do: Her ekranda yalnızca bir baskın ana buton; kayıtlı işletme para birimini tüm satış ve faturalara otomatik uygulama; sıfır stok ve boş liste için yönlendirici esnaf dostu mesaj; telefon boyutunda taşmayan mükemmel dikey akış.",
+      "Don't: Satış ekranında kullanıcıya her defasında para birimi sormak (yasak, ayarlardan alınır); faturalar sayfasına kaşe/imza ayarı koymak (yalnızca ayarlarda olur); yüzen buton (FAB) koymak; her sayfaya devasa Ana Sayfa düğmesi tıkıştırmak; masaüstü yoğun tablolarını telefona zorla sığdırmak."
+    ]
+  },
+  "screens": [
+    "In build order; screen 1 is onboarding for first time visitors, followed by auth and main tabs.",
+    "1. `#/onboarding` Tanıtım: Yeni kullanıcı; esnafın 'Bu uygulama ne işe yarar?' sorusuna 3 adımda cevap verir (Faturalar, Cari Takip, Ödemeler); sabit alt buton 'Başla' ile kayda geçer.",
+    "2. `#/auth` Giriş & Kayıt: Esnaf veya çalışan; 'Hesabıma nasıl erişirim?' sorusunu çözer; Giriş yap / Kayıt ol geçişi; kayıt olunca BİR KEZ sorulan kurulum (Dil, Ülke, Eyalet, Para Birimi) tamamlanır.",
+    "3. `#/home` Ana Sayfa: İşletme sahibi; 'Bugün dükkanda durum ne?' sorusuna yanıt verir; İşletme adı ('Örnek Ticaret'), karşılama, büyük 'Yeni Satış' butonu, 3 özet kart (Bugünkü Satış CA$99,98, Açık Alacak CA$99,98, Düşük Stok 0), son hareketler; ana buton 'Yeni Satış Yap'.",
+    "4. `#/sales` Satışlar: Kasiyer / esnaf; 'Kime ne sattık?' sorusunu listeler; müşteri adı, Carili/Peşin rozeti, kalın toplam tutar (işletmenin kayıtlı para birimi ile); sağ üstte '+ Yeni Satış' ikincil butonu.",
+    "5. `#/invoices` Faturalar: Muhasebe / esnaf; 'Hangi faturalar kesildi, hangisi ödendi?' sorusunu listeler; Fatura no (FT-2025-001), müşteri adı, durum rozeti (Ödendi / Beklemede), tutar; detayda PDF/Makbuz önizleme.",
+    "6. `#/customers` Müşteriler (Cari Hesap): Esnaf; 'Kimin ne kadar borcu/alacağı var?' sorusunu çözer; Müşteri adı, telefon/iletişim, işletme para biriminde güncel cari bakiye; tıklayınca cari hesap ekstresi.",
+    "7. `#/settings` Ayarlar: Yönetici; 'Sistem tercihlerim neler?' sorusuna yanıt verir; Dil seçimi (Türkçe tek ad, radyo işareti seçili), Güvenlik & Hesap (PIN kilidi, Oturumu Kapat), Fatura Görünümü (Kaşe, İmza, Logo yükleme ve önizleme)."
+  ],
+  "first_run": [
+    "Demo data: İşletme: 'Örnek Ticaret', Kayıtlı Para Birimi: 'CA$' (Kanada Doları), Dil: 'Türkçe', Ülke: 'Kanada', Eyalet: 'Ontario'. Bugünkü satış: CA$99,98, Açık alacak: CA$99,98, Düşük stok: 0.",
+    "Örnek satışlar: 1) Akın İnşaat Ltd. - CA$99,98 - 'Carili' - Açık Alacak, 2) Mehmet Yılmaz - CA$145,00 - 'Peşin' - Ödendi, 3) Kuzey Market - CA$320,50 - 'Carili' - Ödendi.",
+    "Örnek faturalar: 1) FT-2025-001 (Akın İnşaat Ltd., CA$99,98, Beklemede), 2) FT-2025-002 (Mehmet Yılmaz, CA$145,00, Ödendi).",
+    "Örnek müşteriler: Akın İnşaat Ltd. (Bakiye: CA$99,98 Alacak), Kuzey Market (Bakiye: CA$0,00), Selim Demir (Bakiye: CA$0,00).",
+    "Giriş ve kayıt ekranı varsayılan olarak 'Örnek Ticaret' verilerini tek tıkla deneyimleme ('Demo İle Başla') seçeneği sunar."
+  ]
+}
