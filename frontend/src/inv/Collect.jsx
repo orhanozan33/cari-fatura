@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Banknote, CheckCircle2, Copy, CreditCard, Delete, Link2, MessageCircle, Nfc } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Banknote, CheckCircle2, Copy, CreditCard, Delete, ExternalLink, Link2, Loader2, MessageCircle, Nfc } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, fmt, num, round2, METHODS } from "./store";
 import { openWhatsApp } from "./pdf";
+import { checkoutStatus, createCheckout } from "./api";
 import { Button, Card, Chips, Field, Note, Select, Sheet, cx, inputCls } from "./ui";
 
 const OPTIONS = [
@@ -33,7 +34,7 @@ const Pad = ({ value, onChange }) => {
 };
 
 export default function Collect({ params, onClose }) {
-  const { biz, recordPayment, settlePayment, guard } = useApp();
+  const { biz, user, recordPayment, settlePayment, guard } = useApp();
   const cur = biz.setup.currency;
   const pending = biz.invoices.filter((i) => i.status === "pending");
   const of = (cid) => pending.filter((i) => (i.customerId || "") === cid);
@@ -49,7 +50,7 @@ export default function Collect({ params, onClose }) {
   const [busy, setBusy] = useState(false);
   const [payId, setPayId] = useState(null);
   const [snap, setSnap] = useState(null);
-  const [card, setCard] = useState({ number: "", exp: "", cvc: "" });
+  const [session, setSession] = useState(null);
 
   const cari = mode === "cari";
   const cust = cari ? biz.customers.find((c) => c.id === customerId) : null;
@@ -58,7 +59,7 @@ export default function Collect({ params, onClose }) {
   const amount = cari ? (inv ? inv.total : Math.max(0, balance)) : round2(num(pad));
   const payload = { amount, method, invoiceId: inv?.id || null, invoiceNo: inv?.no || null, customerId: cust?.id || null, customerName: cust?.name || inv?.customerName || "Peşin müşteri" };
   const shown = snap || payload;
-  const link = payId ? `https://pay.invoicebank.app/p/${payId.slice(-8)}` : "";
+  const link = session?.url || "";
   const hasWalkIn = of("").length > 0;
 
   const pickCustomer = (id) => {
@@ -73,29 +74,49 @@ export default function Collect({ params, onClose }) {
       setStep("done");
     }, ms);
   };
-  const next = guard("manager", () => {
+  const next = guard("manager", async () => {
     setSnap(payload);
-    if (method === "cash") process(0, payload);
-    else if (method === "link") {
-      setPayId(recordPayment(payload));
-      setStep("link");
-    } else setStep(method);
+    if (method === "cash") return process(0, payload);
+    if (method === "nfc") return setStep("nfc");
+    const tab = method === "card" ? window.open("", "_blank") : null;
+    setBusy(true);
+    try {
+      const r = await createCheckout({ amount, currency: cur, description: `${user.business} · ${payload.invoiceNo || payload.customerName}`, reference: payload.invoiceNo || "" });
+      setPayId(recordPayment({ ...payload, sessionId: r.session_id, url: r.checkout_url }));
+      setSession({ id: r.session_id, url: r.checkout_url });
+      if (tab) tab.location.href = r.checkout_url;
+      setStep(method);
+    } catch (e) {
+      tab?.close();
+      toast.error(e.message);
+    }
+    setBusy(false);
   });
-  const cardOk = card.number.replace(/\D/g, "").length >= 15 && /^\d{2}\s?\/\s?\d{2}$/.test(card.exp) && card.cvc.length >= 3;
+  const paid = () => {
+    settlePayment(payId);
+    setStep("done");
+  };
+  const check = async () => {
+    if ((await checkoutStatus(session.id).catch(() => "pending")) === "paid") paid();
+    else toast.info("Henüz ödenmedi");
+  };
+
+  useEffect(() => {
+    if ((step !== "card" && step !== "link") || !session) return undefined;
+    const t = setInterval(async () => {
+      if ((await checkoutStatus(session.id).catch(() => "pending")) === "paid") paid();
+    }, 3000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, session]);
 
   const footers = {
-    form: <Button className="h-[52px] w-full" disabled={!(amount > 0)} onClick={next} data-testid="collect-continue-button">{METHODS[method]} ile tahsil et · {fmt(amount, cur)}</Button>,
-    card: <Button className="h-[52px] w-full" disabled={!cardOk || busy} onClick={() => process(1200)} data-testid="collect-card-pay-button">{busy ? "İşleniyor…" : `${fmt(shown.amount, cur)} öde`}</Button>,
+    form: <Button className="h-[52px] w-full" disabled={!(amount > 0) || busy} onClick={next} data-testid="collect-continue-button">{busy ? "Hazırlanıyor…" : `${METHODS[method]} ile tahsil et · ${fmt(amount, cur)}`}</Button>,
+    card: <Button variant="outline" className="h-[52px] w-full" onClick={() => window.open(link, "_blank", "noopener")} data-testid="collect-card-reopen-button"><ExternalLink className="h-4 w-4" /> Stripe ödeme sayfasını yeniden aç</Button>,
     nfc: <Button className="h-[52px] w-full" disabled={busy} onClick={() => process(1000)} data-testid="collect-nfc-tap-button">{busy ? "Kart okunuyor…" : "Kart dokunuşunu simüle et"}</Button>,
-    link: <Button className="h-[52px] w-full" onClick={() => { settlePayment(payId); setStep("done"); }} data-testid="collect-link-paid-button">Müşteri ödedi (simüle et)</Button>,
+    link: <Button className="h-[52px] w-full" onClick={check} data-testid="collect-link-check-button">Ödeme durumunu kontrol et</Button>,
     done: <Button className="h-[52px] w-full" onClick={onClose} data-testid="collect-done-button">Tamam</Button>,
   };
-  const cardInput = (k, label, ph) => (
-    <Field label={label} id={`collect-card-${k}`}>
-      <input id={`collect-card-${k}`} data-testid={`collect-card-${k}-input`} inputMode="numeric" value={card[k]} placeholder={ph} onChange={(e) => setCard({ ...card, [k]: e.target.value })} className={cx(inputCls, "tnum")} />
-    </Field>
-  );
-
   return (
     <Sheet title="Ödeme al" onClose={onClose} footer={footers[step]} testId="collect-sheet">
       {step === "form" && (
@@ -148,12 +169,12 @@ export default function Collect({ params, onClose }) {
             <p className="tnum mt-2 text-[28px] font-bold">{fmt(shown.amount, cur)}</p>
             <p className="text-sm text-white/80">{shown.customerName}{shown.invoiceNo ? ` · ${shown.invoiceNo}` : ""}</p>
           </div>
-          {cardInput("number", "Kart numarası", "4242 4242 4242 4242")}
-          <div className="grid grid-cols-2 gap-3">
-            {cardInput("exp", "Son kullanma", "AA/YY")}
-            {cardInput("cvc", "CVC", "123")}
+          <div className="flex flex-col items-center py-6 text-center" data-testid="collect-card-waiting">
+            <Loader2 className="h-10 w-10 animate-spin text-[#1f3a5f]" />
+            <p className="mt-4 text-[15px] font-semibold text-slate-900">Stripe ödeme sayfası yeni sekmede açıldı</p>
+            <p className="mt-1 text-sm text-slate-500">Kart bilgileri Stripe'ın güvenli sayfasına girilir. Ödeme tamamlanınca bu ekran kendiliğinden güncellenir.</p>
           </div>
-          <Note>Prototip: gerçek kart çekimi yapılmaz. Test kartı 4242 4242 4242 4242, herhangi bir tarih ve CVC ile deneyin.</Note>
+          <Note>Stripe test modu: 4242 4242 4242 4242 kartı, ileri bir tarih ve herhangi bir CVC ile deneyin.</Note>
         </div>
       )}
       {step === "nfc" && (
@@ -171,14 +192,14 @@ export default function Collect({ params, onClose }) {
       {step === "link" && (
         <div className="space-y-4 px-5 py-5" data-testid="collect-link-step">
           <Card className="p-4">
-            <p className="text-[13px] font-medium text-slate-500">Ödeme linki · {fmt(shown.amount, cur)}</p>
-            <p className="mt-1 break-all text-[15px] font-semibold text-[#1f3a5f]" data-testid="collect-link-url">{link}</p>
+            <p className="text-[13px] font-medium text-slate-500">Stripe ödeme linki · {fmt(shown.amount, cur)}</p>
+            <p className="mt-1 line-clamp-3 break-all text-[13px] font-semibold text-[#1f3a5f]" data-testid="collect-link-url">{link}</p>
           </Card>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" className="px-2" onClick={() => { navigator.clipboard?.writeText(link); toast.success("Link kopyalandı"); }} data-testid="collect-link-copy-button"><Copy className="h-4 w-4" /> Kopyala</Button>
             <Button variant="outline" className="px-2" onClick={() => openWhatsApp(cust?.phone, `${fmt(shown.amount, cur)} tutarındaki ödemenizi bu linkten yapabilirsiniz: ${link}`)} data-testid="collect-link-whatsapp-button"><MessageCircle className="h-4 w-4" /> WhatsApp</Button>
           </div>
-          <Note>Link "Bekliyor" olarak kaydedildi. Müşteri ödediğinde fatura ve cari otomatik kapanır; prototipte bunu aşağıdaki düğmeyle simüle edin.</Note>
+          <Note>Gerçek Stripe ödeme linki (test modu). Link "Bekliyor" olarak kaydedildi; müşteri ödediğinde fatura ve cari otomatik kapanır.</Note>
         </div>
       )}
       {step === "done" && (

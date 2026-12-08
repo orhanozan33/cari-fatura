@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { BellRing, Building2, Crown, Languages, ImagePlus, KeyRound, LayoutGrid, LogOut, MessageCircle, Monitor, Percent, UsersRound } from "lucide-react";
+import { BellRing, Building2, Crown, Languages, ImagePlus, KeyRound, LayoutGrid, LogOut, MessageCircle, Monitor, Palette, Percent, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { useApp, LANGUAGES, COUNTRIES, CURRENCIES, PLANS, ROLES, readImage, resolveLang } from "./store";
 import { useT } from "./i18n";
@@ -84,6 +84,7 @@ export default function Settings({ openSheet }) {
         </div>
       </Section>
       <Section title="Fatura görünümü" testId="settings-invoice-look">
+        <Row icon={Palette} label="Fatura şablonu" sub="Renk ve düzen" meta={<span className="h-5 w-5 rounded-full border border-slate-200" style={{ background: biz.settings.invoiceStyle.color }} />} onClick={open("invoiceStyle")} testId="settings-invoice-style-button" />
         <AssetRow k="logo" label="Logo" hint="Fatura başlığında görünür" />
         <AssetRow k="stamp" label="Kaşe" hint="Faturanın altına basılır" />
         <AssetRow k="signature" label="İmza" hint="Kaşenin yanında yer alır" />

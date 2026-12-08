@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-const KEY = "invoicebank_v3";
+const KEY = "invoicebank_v4";
 export const DEMO_EMAIL = "demo@ornekticaret.com";
 
 export const CURRENCIES = [
@@ -94,14 +94,18 @@ export const fmt = (n, code) => {
 
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 
+let LOCALE = "tr-TR";
+export const setLocale = (lang) => { LOCALE = { tr: "tr-TR", en: "en-CA", fr: "fr-FR", de: "de-DE", it: "it-IT", es: "es-ES" }[lang]; };
+export const dayKey = (d) => { const x = new Date(d); return new Date(x.getTime() - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+
 export const fmtDate = (iso) => {
   const d = new Date(iso);
   const time = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
   if (sameDay(d, Date.now())) return `Bugün, ${time}`;
   if (sameDay(d, Date.now() - 864e5)) return `Dün, ${time}`;
-  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" });
 };
-export const fmtDay = (iso) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric" });
+export const fmtDay = (iso) => new Date(iso).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" });
 
 export const invoiceNo = (n) => `INV-${String(n).padStart(4, "0")}`;
 export const saleNo = (n) => `S-${String(n).padStart(4, "0")}`;
@@ -167,7 +171,7 @@ const seedBusiness = (currency) => {
 };
 
 const emptyBiz = () => ({
-  setup: null, products: [], customers: [], sales: [], invoices: [], ledger: [], payments: [], recurring: [], team: [], notifications: [],
+  setup: null, products: [], customers: [], sales: [], invoices: [], ledger: [], payments: [], recurring: [], team: [], notifications: [], closings: [],
   nextInvoice: 1, nextSale: 1, plan: "free", actingRole: "owner",
   settings: {
     pin: null, logo: null, stamp: null, signature: null,
@@ -176,6 +180,7 @@ const emptyBiz = () => ({
     templates: { ...TEMPLATES },
     accountantEmail: "",
     business: { phone: "", address: "", email: "", taxNo: "" },
+    invoiceStyle: { color: "#1f3a5f", layout: "band" },
   },
 });
 
@@ -419,7 +424,7 @@ export function AppProvider({ children }) {
       updateBiz((d) => {
         const pay = { id, date: nowIso(), status: "pending", ...p };
         d.payments.unshift(pay);
-        if (p.method !== "link") settle(d, pay);
+        if (!p.sessionId) settle(d, pay);
       });
       return id;
     },
@@ -428,6 +433,8 @@ export function AppProvider({ children }) {
         const pay = d.payments.find((x) => x.id === id);
         if (pay?.status === "pending") settle(d, pay);
       }),
+    expirePayment: (id) => updateBiz((d) => { const pay = d.payments.find((x) => x.id === id); if (pay?.status === "pending") pay.status = "expired"; }),
+    closeDay: (c) => updateBiz((d) => { d.closings = [c, ...d.closings.filter((x) => x.day !== c.day)]; }),
     markInvoiceUnpaid: (id) =>
       updateBiz((d) => {
         const inv = d.invoices.find((x) => x.id === id);

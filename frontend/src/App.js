@@ -1,6 +1,7 @@
 import "@/App.css";
 import { Toaster } from "sonner";
-import { AppProvider, useApp } from "@/inv/store";
+import { AppProvider, useApp, resolveLang } from "@/inv/store";
+import { useDomI18n } from "@/inv/i18n";
 import Onboarding from "@/inv/Onboarding";
 import Auth from "@/inv/Auth";
 import Setup from "@/inv/Setup";
@@ -19,6 +20,7 @@ const Router = () => {
 
 const Root = () => {
   const { state, biz, unlocked } = useApp();
+  useDomI18n(resolveLang(biz?.setup?.language));
   if (state.desktop && state.session && biz?.setup && (!biz.settings.pin || unlocked)) return <DesktopPanel />;
   return (
     <div className="phone-stage">

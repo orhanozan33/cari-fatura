@@ -38,7 +38,7 @@ export default function CustomerDetail({ id, onClose, openSheet }) {
 
   const footer = open > 0 && (
     <Button className="h-[52px] w-full" onClick={() => openSheet({ type: "collect", customerId: id })} data-testid="customer-collect-button">
-      Tahsilat al · {fmt(open, cur)}
+      {`Tahsilat al · ${fmt(open, cur)}`}
     </Button>
   );
 

@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import suppress
-from fastapi import FastAPI, APIRouter, Query
+from fastapi import FastAPI, APIRouter, Query, HTTPException, Request
+import stripe
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -27,6 +28,10 @@ INDEXES: dict[str, list[IndexModel]] = {
     "status_checks": [
         IndexModel([("id", ASCENDING)], name="id", unique=True),
         IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
+    ],
+    "payment_transactions": [
+        IndexModel([("session_id", ASCENDING)], name="session_id", unique=True),
+        IndexModel([("stripe_payment_intent_id", ASCENDING)], name="payment_intent"),
     ],
 }
 
@@ -85,6 +90,87 @@ async def get_status_checks(limit: int = Query(20, ge=1, le=100)):
             check['timestamp'] = datetime.fromisoformat(check['timestamp'])
     
     return status_checks
+
+stripe.api_key = os.environ["STRIPE_SECRET_KEY"]
+STRIPE_WEBHOOK_SECRET = os.environ["STRIPE_WEBHOOK_SECRET"]
+CURRENCIES = {"cad", "try", "usd", "eur", "gbp"}
+
+
+class CheckoutRequest(BaseModel):
+    amount: float = Field(gt=0, le=999999)
+    currency: str
+    description: str = Field(min_length=1, max_length=120)
+    origin_url: str
+    reference: str = ""
+
+
+async def mark_paid(session_id: str, session) -> None:
+    await db.payment_transactions.update_one(
+        {"session_id": session_id, "payment_status": {"$ne": "paid"}},
+        {"$set": {"status": "completed", "payment_status": "paid", "stripe_payment_intent_id": session.get("payment_intent"), "updated_at": datetime.now(timezone.utc).isoformat()}},
+    )
+
+
+@api_router.post("/payments/checkout")
+async def create_checkout(req: CheckoutRequest):
+    currency = req.currency.lower()
+    if currency not in CURRENCIES:
+        raise HTTPException(400, "Desteklenmeyen para birimi")
+    origin = req.origin_url.rstrip("/")
+    try:
+        session = await asyncio.to_thread(
+            stripe.checkout.Session.create,
+            mode="payment",
+            line_items=[{"quantity": 1, "price_data": {"currency": currency, "unit_amount": round(req.amount * 100), "product_data": {"name": req.description}}}],
+            success_url=f"{origin}/payment-done.html?session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{origin}/payment-done.html?cancel=1",
+            metadata={"reference": req.reference},
+        )
+    except stripe.error.StripeError as exc:
+        raise HTTPException(400, exc.user_message or "Stripe ödeme oturumu oluşturulamadı")
+    now = datetime.now(timezone.utc).isoformat()
+    await db.payment_transactions.insert_one({
+        "session_id": session.id, "reference": req.reference, "amount": req.amount, "currency": currency,
+        "status": "initiated", "payment_status": "pending", "created_at": now, "updated_at": now,
+    })
+    return {"checkout_url": session.url, "session_id": session.id}
+
+
+@api_router.get("/payments/status/{session_id}")
+async def payment_status(session_id: str):
+    record = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
+    if not record:
+        raise HTTPException(404, "Transaction not found")
+    if record["payment_status"] == "pending":
+        try:
+            s = await asyncio.to_thread(stripe.checkout.Session.retrieve, session_id)
+            if s.payment_status == "paid":
+                await mark_paid(session_id, s)
+            elif s.status == "expired":
+                await db.payment_transactions.update_one({"session_id": session_id}, {"$set": {"status": "expired", "payment_status": "expired"}})
+            record = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
+        except stripe.error.StripeError:
+            pass
+    return {"session_id": record["session_id"], "status": record["status"], "payment_status": record["payment_status"]}
+
+
+@api_router.post("/stripe/webhook")
+async def stripe_webhook(request: Request):
+    payload = await request.body()
+    try:
+        event = stripe.Webhook.construct_event(payload, request.headers.get("stripe-signature", ""), STRIPE_WEBHOOK_SECRET)
+    except (ValueError, stripe.error.SignatureVerificationError):
+        raise HTTPException(400, "Invalid signature")
+    obj, kind = event["data"]["object"], event["type"]
+    if kind in ("checkout.session.completed", "checkout.session.async_payment_succeeded") and obj.get("payment_status") == "paid":
+        await mark_paid(obj["id"], obj)
+    elif kind in ("checkout.session.expired", "checkout.session.async_payment_failed"):
+        state = "expired" if kind.endswith("expired") else "failed"
+        await db.payment_transactions.update_one({"session_id": obj["id"], "payment_status": {"$ne": "paid"}}, {"$set": {"status": state, "payment_status": state}})
+    elif kind == "charge.refunded":
+        await db.payment_transactions.update_one({"stripe_payment_intent_id": obj.get("payment_intent")}, {"$set": {"status": "refunded", "payment_status": "refunded"}})
+    return {"status": "ok"}
+
 
 # Include the router in the main app
 app.include_router(api_router)

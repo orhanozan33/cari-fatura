@@ -1,9 +1,10 @@
-import { BarChart3, Bell, BellRing, Calculator, Camera, CreditCard, Crown, ListPlus, MessageCircle, Monitor, Package, Percent, Repeat, UsersRound } from "lucide-react";
+import { BarChart3, Bell, BellRing, Calculator, Camera, CreditCard, Crown, ListPlus, MessageCircle, Monitor, Package, Percent, Repeat, UsersRound, Vault } from "lucide-react";
 import { Row, Section, Sheet } from "./ui";
 
 export const FEATURES = [
   { title: "Satış ve tahsilat", items: [
     { type: "payments", icon: CreditCard, label: "Ödeme al", sub: "Kart, Tap to Pay, ödeme linki, nakit" },
+    { type: "cashClose", icon: Vault, label: "Günlük kasa özeti", sub: "Gün sonu nakit, kart ve link tahsilatları" },
     { type: "recurring", icon: Repeat, label: "Tekrarlayan faturalar", sub: "Aylık / haftalık otomatik fatura" },
   ] },
   { title: "Ürünler", items: [

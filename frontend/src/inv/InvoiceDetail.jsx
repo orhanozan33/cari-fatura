@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { FileDown, Hash, Mail, MapPin, MessageCircle, Phone, Stamp } from "lucide-react";
+import { FileDown, Mail, MessageCircle, Stamp } from "lucide-react";
 import { toast } from "sonner";
-import { useApp, fmt, fmtDate, COUNTRIES, METHODS } from "./store";
+import { useApp, fmt, fmtDate, METHODS } from "./store";
 import { downloadPdf, fill, openWhatsApp } from "./pdf";
+import InvoiceHeader from "./InvoiceHeader";
 import { Badge, Button, Card, Row, Section, Sheet, STATUS, Toggle } from "./ui";
 
 const Mark = ({ src, label }) => (
@@ -20,10 +21,7 @@ export default function InvoiceDetail({ id, onClose, openSheet }) {
   const [busy, setBusy] = useState(false);
   const inv = biz.invoices.find((x) => x.id === id);
   const cust = biz.customers.find((c) => c.id === inv.customerId);
-  const country = COUNTRIES.find((c) => c.code === biz.setup.country);
   const { logo, stamp, signature } = biz.settings;
-  const b = biz.settings.business;
-  const info = [[Phone, "", b.phone, "phone"], [MapPin, "", b.address, "address"], [Mail, "", b.email, "email"], [Hash, "Vergi no", b.taxNo, "taxno"]].filter((x) => x[2]);
   const hasMarks = !!(stamp || signature);
   const showMarks = hasMarks && !inv.hideMarks;
 
@@ -54,7 +52,7 @@ export default function InvoiceDetail({ id, onClose, openSheet }) {
   const footer =
     inv.status === "pending" ? (
       <Button className="h-[52px] w-full" onClick={() => openSheet({ type: "collect", invoiceId: id })} data-testid="invoice-mark-paid-button">
-        Ödeme al · {fmt(inv.total, inv.currency)}
+        {`Ödeme al · ${fmt(inv.total, inv.currency)}`}
       </Button>
     ) : inv.status === "paid" ? (
       <Button variant="outline" className="w-full" onClick={unpay} data-testid="invoice-mark-unpaid-button">
@@ -67,25 +65,7 @@ export default function InvoiceDetail({ id, onClose, openSheet }) {
       <div className="px-5 py-5">
         <div ref={ref} className="rounded-2xl bg-white" data-testid="invoice-document">
           <Card className="overflow-hidden">
-            <div className="bg-[#1f3a5f] p-5 text-white" data-testid="invoice-header">
-              <div className="flex items-center gap-3">
-                {logo && <img src={logo} alt="Logo" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain p-1" data-testid="invoice-header-logo" />}
-                <div className="min-w-0 flex-1">
-                  <p className="text-[19px] font-bold leading-tight" data-testid="invoice-header-name">{user.business}</p>
-                  <p className="text-xs text-white/70">{biz.setup.region}, {country?.name}</p>
-                </div>
-                <p className="shrink-0 text-[13px] font-bold tracking-[0.18em] text-white/80">FATURA</p>
-              </div>
-              <div className="mt-4 space-y-1.5 border-t border-white/20 pt-3 text-[12.5px] text-white/90">
-                {info.map(([Icon, label, value, key]) => (
-                  <p key={key} className="flex items-start gap-2" data-testid={`invoice-header-${key}`}>
-                    <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/70" />
-                    <span className="min-w-0 break-words">{label && <span className="text-white/70">{label}: </span>}{value}</span>
-                  </p>
-                ))}
-                {!info.length && <p className="text-white/70" data-testid="invoice-header-empty">Telefon, adres, e-posta ve vergi numarasını Ayarlar › İşletme bilgileri'nden ekleyin.</p>}
-              </div>
-            </div>
+            <InvoiceHeader />
             <div className="p-5">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[17px] font-bold text-slate-900">{inv.no}</p>
@@ -134,7 +114,7 @@ export default function InvoiceDetail({ id, onClose, openSheet }) {
             )}
             <div className="mt-2 flex items-baseline justify-between border-t border-dashed border-slate-300 pt-3">
               <span className="font-semibold text-slate-700">Toplam</span>
-              <span className="tnum text-[22px] font-bold text-slate-900" data-testid="invoice-detail-total">
+              <span className="tnum text-[22px] font-bold" style={{ color: biz.settings.invoiceStyle.color }} data-testid="invoice-detail-total">
                 {fmt(inv.total, inv.currency)}
               </span>
             </div>

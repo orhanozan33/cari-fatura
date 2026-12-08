@@ -29,6 +29,9 @@ import WhatsApp from "./WhatsApp";
 import Plan from "./Plan";
 import Team from "./Team";
 import BusinessInfo from "./BusinessInfo";
+import InvoiceStyle from "./InvoiceStyle";
+import CashClose from "./CashClose";
+import { syncStripe } from "./api";
 import { DesktopSheet } from "./Desktop";
 
 const TABS = [
@@ -43,7 +46,7 @@ const SHEETS = {
   newSale: NewSale, sale: SaleDetail, invoice: InvoiceDetail, customer: CustomerDetail, addCustomer: AddCustomer, pin: PinSetup,
   more: More, products: Products, product: ProductForm, bulk: BulkAdd, ocr: Ocr, collect: Collect, payments: Payments,
   recurring: Recurring, reports: Reports, accountant: Accountant, tax: Tax, notifications: Notifications, reminders: Reminders,
-  whatsapp: WhatsApp, plan: Plan, team: Team, business: BusinessInfo, desktop: DesktopSheet,
+  whatsapp: WhatsApp, plan: Plan, team: Team, business: BusinessInfo, invoiceStyle: InvoiceStyle, cashClose: CashClose, desktop: DesktopSheet,
 };
 
 const BottomNav = ({ tab, onTab }) => {
@@ -66,7 +69,8 @@ const BottomNav = ({ tab, onTab }) => {
 };
 
 export default function Shell() {
-  const { biz, runDueRecurring } = useApp();
+  const app = useApp();
+  const { biz, runDueRecurring } = app;
   const [tab, setTab] = useState("home");
   const [stack, setStack] = useState([]);
   const mainRef = useRef(null);
@@ -74,6 +78,7 @@ export default function Shell() {
 
   useEffect(() => {
     if (biz.recurring.some((r) => r.active && new Date(r.nextDate) <= new Date())) runDueRecurring();
+    syncStripe(app);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

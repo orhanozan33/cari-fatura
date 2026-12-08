@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>InvoiceBank</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f1f5f9;font-family:system-ui,sans-serif;color:#0f172a}main{max-width:340px;margin:24px;padding:36px 28px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;text-align:center}.i{width:64px;height:64px;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:32px;color:#fff;background:#166534}.c .i{background:#92400e}h1{font-size:22px;margin:0 0 8px}p{margin:0;color:#475569;line-height:1.5}small{display:block;margin-top:14px;color:#94a3b8}</style>
+</head>
+<body><main id="m"><div class="i" id="i">&#10003;</div><h1 id="h"></h1><p id="p"></p><small>InvoiceBank</small></main>
+<script>
+var T={tr:["Ödemeniz alındı","Teşekkür ederiz. Bu sayfayı kapatabilirsiniz.","Ödeme iptal edildi","Ödeme alınmadı. Bu sayfayı kapatıp tekrar deneyebilirsiniz."],en:["Payment received","Thank you. You can close this page.","Payment cancelled","No payment was taken. You can close this page and try again."],fr:["Paiement reçu","Merci. Vous pouvez fermer cette page.","Paiement annulé","Aucun paiement n'a été prélevé. Vous pouvez fermer cette page et réessayer."],de:["Zahlung erhalten","Vielen Dank. Sie können diese Seite schließen.","Zahlung abgebrochen","Es wurde nichts abgebucht. Sie können diese Seite schließen und es erneut versuchen."],it:["Pagamento ricevuto","Grazie. Puoi chiudere questa pagina.","Pagamento annullato","Nessun addebito effettuato. Puoi chiudere questa pagina e riprovare."],es:["Pago recibido","Gracias. Puedes cerrar esta página.","Pago cancelado","No se ha cobrado nada. Puedes cerrar esta página e intentarlo de nuevo."]};
+var l=T[(navigator.language||"tr").slice(0,2)]||T.tr,c=location.search.indexOf("cancel")>-1;
+if(c){document.getElementById("m").className="c";document.getElementById("i").innerHTML="&#10005;"}
+document.getElementById("h").textContent=l[c?2:0];document.getElementById("p").textContent=l[c?3:1];
+</script></body></html>
